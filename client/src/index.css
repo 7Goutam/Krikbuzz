@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+@theme {
+  --color-pitch-bg: #070b14;
+  --color-pitch-surface: #0f1623;
+  --color-pitch-card: #131c2e;
+  --color-pitch-border: #1e2a42;
+  --color-cricket-green: #22c55e;
+  --color-cricket-green-dark: #16a34a;
+  --color-live-red: #ef4444;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+html,
+body {
+  background-color: var(--color-pitch-bg);
+  color: #f1f5f9;
+  font-family: var(--font-sans);
+}
+
+@keyframes live-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(1.2);
+  }
+}
+
+.animate-live-pulse {
+  animation: live-pulse 1.5s ease-in-out infinite;
+}
