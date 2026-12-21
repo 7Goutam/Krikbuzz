@@ -204,6 +204,14 @@ const attachMatchEventBridge = (io) => {
       ...payload,
     });
   });
+
+  matchEvents.on('chat:message', ({ matchId, message }) => {
+    io.to(getMatchRoom(matchId)).emit('chat:message', {
+      type: 'chat:message',
+      matchId,
+      message,
+    });
+  });
 };
 
 export const initSocketServer = (httpServer) => {
@@ -349,5 +357,6 @@ export const closeSocketServer = async () => {
   matchEvents.removeAllListeners('ball');
   matchEvents.removeAllListeners('match:reset');
   matchEvents.removeAllListeners('predictions:updated');
+  matchEvents.removeAllListeners('chat:message');
   console.log('🔌 Socket.IO server closed.');
 };

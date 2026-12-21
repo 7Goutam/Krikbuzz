@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { AlertCircle, MessageSquare, Sparkles } from 'lucide-react';
+import { AlertCircle, Sparkles } from 'lucide-react';
 import { AdminSimBar } from '../components/AdminSimBar.jsx';
 import { CommentaryTimeline } from '../components/CommentaryTimeline.jsx';
+import { FanChatCard } from '../components/FanChatCard.jsx';
 import { LeaderboardCard } from '../components/LeaderboardCard.jsx';
 import { PredictionCard } from '../components/PredictionCard.jsx';
 import { RecentOverStrip } from '../components/RecentOverStrip.jsx';
@@ -29,6 +30,7 @@ export const MatchCentrePage = () => {
     replayedNotice,
     flashEvent,
     predictionEvent,
+    incomingChat,
     requestReplay,
   } = useMatchSocket(matchId);
 
@@ -81,51 +83,25 @@ export const MatchCentrePage = () => {
             refreshKey={boardRefreshKey}
           />
 
-          {/* Upcoming AI & Chat modules (Phases 9–10) */}
-          <div className="rounded-2xl border border-pitch-border bg-pitch-card/80 p-4 sm:p-5">
-            <h3 className="text-xs font-bold uppercase tracking-widest text-slate-400">
-              Coming Up Next
-            </h3>
-            <div className="mt-3 space-y-2.5">
-              {[
-                {
-                  icon: MessageSquare,
-                  title: 'Moderated Fan Chat',
-                  desc: 'Real-time stadium chat with 5 msg/10s limit & AI safety',
-                  badge: 'Phase 9',
-                  accent: 'text-sky-400 bg-sky-500/10 border-sky-500/20',
-                },
-                {
-                  icon: Sparkles,
-                  title: 'AI Commentary & Ask the Match',
-                  desc: 'Async AI insights grounded strictly in MongoDB records',
-                  badge: 'Phase 10',
-                  accent: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
-                },
-              ].map((mod) => {
-                const Icon = mod.icon;
-                return (
-                  <div
-                    key={mod.title}
-                    className="flex items-start gap-3 rounded-xl border border-pitch-border/70 bg-pitch-surface/70 p-3"
-                  >
-                    <div className={`rounded-lg border p-2 ${mod.accent}`}>
-                      <Icon className="h-4 w-4" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="text-sm font-semibold text-slate-100">
-                          {mod.title}
-                        </p>
-                        <span className="shrink-0 rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-400">
-                          {mod.badge}
-                        </span>
-                      </div>
-                      <p className="mt-0.5 text-xs text-slate-400">{mod.desc}</p>
-                    </div>
-                  </div>
-                );
-              })}
+          <FanChatCard matchId={matchId} incomingChat={incomingChat} />
+
+          {/* Phase 10 preview */}
+          <div className="flex items-start gap-3 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4">
+            <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2 text-emerald-400">
+              <Sparkles className="h-4 w-4" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-semibold text-white">
+                  AI Commentary & Ask the Match
+                </p>
+                <span className="shrink-0 rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                  Phase 10
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs text-slate-400">
+                Non-blocking AI ball commentary + Q&A grounded strictly in MongoDB stats
+              </p>
             </div>
           </div>
         </aside>

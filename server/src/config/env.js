@@ -18,6 +18,11 @@ const envSchema = z.object({
     .enum(['true', 'false'])
     .default('true')
     .transform((v) => v === 'true'),
+  AI_PROVIDER: z.enum(['gemini', 'groq']).default('gemini'),
+  GEMINI_API_KEY: z.string().default(''),
+  GROQ_API_KEY: z.string().default(''),
+  GEMINI_MODEL: z.string().default('gemini-2.0-flash'),
+  GROQ_MODEL: z.string().default('llama-3.1-8b-instant'),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -47,6 +52,13 @@ if (isPlaceholderJwtSecret) {
   console.warn(`⚠️  ${message}`);
 }
 
+const geminiApiKey = raw.GEMINI_API_KEY.trim();
+const groqApiKey = raw.GROQ_API_KEY.trim();
+const isGeminiConfigured =
+  Boolean(geminiApiKey) && !geminiApiKey.startsWith('your_gemini');
+const isGroqConfigured =
+  Boolean(groqApiKey) && !groqApiKey.startsWith('your_groq');
+
 export const env = {
   port: raw.PORT,
   nodeEnv: raw.NODE_ENV,
@@ -63,4 +75,16 @@ export const env = {
   demoMatchId: raw.DEMO_MATCH_ID || 'demo',
   simulatorIntervalMs: raw.SIMULATOR_INTERVAL_MS,
   enableSimulator: raw.ENABLE_SIMULATOR && raw.NODE_ENV !== 'test',
+  aiProvider: raw.AI_PROVIDER,
+  geminiApiKey,
+  groqApiKey,
+  geminiModel: raw.GEMINI_MODEL.trim() || 'gemini-2.0-flash',
+  groqModel: raw.GROQ_MODEL.trim() || 'llama-3.1-8b-instant',
+  isGeminiConfigured,
+  isGroqConfigured,
+  isAiConfigured:
+    (raw.AI_PROVIDER === 'gemini' && isGeminiConfigured) ||
+    (raw.AI_PROVIDER === 'groq' && isGroqConfigured) ||
+    isGeminiConfigured ||
+    isGroqConfigured,
 };

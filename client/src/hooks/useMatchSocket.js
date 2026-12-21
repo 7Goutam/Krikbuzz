@@ -23,6 +23,7 @@ export const useMatchSocket = (matchId) => {
   const [replayedNotice, setReplayedNotice] = useState(null);
   const [flashEvent, setFlashEvent] = useState(null);
   const [predictionEvent, setPredictionEvent] = useState(null);
+  const [incomingChat, setIncomingChat] = useState(null);
 
   const lastSeqRef = useRef(0);
   const seenSeqsRef = useRef(new Set());
@@ -164,6 +165,12 @@ export const useMatchSocket = (matchId) => {
       setPredictionEvent({ ...payload, receivedAt: Date.now() });
     });
 
+    socket.on('chat:message', (payload) => {
+      if (payload?.message) {
+        setIncomingChat({ ...payload.message, receivedAt: Date.now() });
+      }
+    });
+
     socket.on('error:match', (payload) => {
       setError(payload?.message || 'Match stream error');
     });
@@ -207,6 +214,7 @@ export const useMatchSocket = (matchId) => {
     replayedNotice,
     flashEvent,
     predictionEvent,
+    incomingChat,
     requestReplay,
     refreshScorecards,
   };
