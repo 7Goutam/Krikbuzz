@@ -212,6 +212,13 @@ const attachMatchEventBridge = (io) => {
       message,
     });
   });
+
+  matchEvents.on('ball:aiCommentary', (payload) => {
+    io.to(getMatchRoom(payload.matchId)).emit('ball:aiCommentary', {
+      type: 'ball:aiCommentary',
+      ...payload,
+    });
+  });
 };
 
 export const initSocketServer = (httpServer) => {
@@ -358,5 +365,6 @@ export const closeSocketServer = async () => {
   matchEvents.removeAllListeners('match:reset');
   matchEvents.removeAllListeners('predictions:updated');
   matchEvents.removeAllListeners('chat:message');
+  matchEvents.removeAllListeners('ball:aiCommentary');
   console.log('🔌 Socket.IO server closed.');
 };

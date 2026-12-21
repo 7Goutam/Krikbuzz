@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { AlertCircle, Sparkles } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import { AdminSimBar } from '../components/AdminSimBar.jsx';
+import { AskMatchCard } from '../components/AskMatchCard.jsx';
 import { CommentaryTimeline } from '../components/CommentaryTimeline.jsx';
 import { FanChatCard } from '../components/FanChatCard.jsx';
 import { LeaderboardCard } from '../components/LeaderboardCard.jsx';
@@ -70,6 +71,8 @@ export const MatchCentrePage = () => {
         </div>
 
         <aside className="space-y-5 lg:col-span-5">
+          <AskMatchCard matchId={matchId} />
+
           <PredictionCard
             matchId={matchId}
             match={match}
@@ -84,26 +87,6 @@ export const MatchCentrePage = () => {
           />
 
           <FanChatCard matchId={matchId} incomingChat={incomingChat} />
-
-          {/* Phase 10 preview */}
-          <div className="flex items-start gap-3 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4">
-            <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2 text-emerald-400">
-              <Sparkles className="h-4 w-4" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-semibold text-white">
-                  AI Commentary & Ask the Match
-                </p>
-                <span className="shrink-0 rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
-                  Phase 10
-                </span>
-              </div>
-              <p className="mt-0.5 text-xs text-slate-400">
-                Non-blocking AI ball commentary + Q&A grounded strictly in MongoDB stats
-              </p>
-            </div>
-          </div>
         </aside>
       </div>
     </main>

@@ -2,9 +2,8 @@ import http from 'http';
 import app from './app.js';
 import { connectDB, disconnectDB } from './config/db.js';
 import { env } from './config/env.js';
-import {
-  attachPredictionLifecycle,
-} from './services/predictionService.js';
+import { attachAiCommentaryLifecycle } from './services/aiCommentaryService.js';
+import { attachPredictionLifecycle } from './services/predictionService.js';
 import {
   startDemoSimulator,
   stopDemoSimulator,
@@ -52,6 +51,7 @@ const startServer = async () => {
 
     initSocketServer(server);
     attachPredictionLifecycle();
+    attachAiCommentaryLifecycle();
 
     if (dbConnected && env.enableSimulator) {
       await startDemoSimulator();

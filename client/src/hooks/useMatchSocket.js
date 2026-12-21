@@ -171,6 +171,21 @@ export const useMatchSocket = (matchId) => {
       }
     });
 
+    socket.on('ball:aiCommentary', (payload) => {
+      if (typeof payload?.seq !== 'number' || !payload?.aiCommentary) return;
+      setBalls((prev) =>
+        prev.map((ball) =>
+          ball.seq === payload.seq
+            ? {
+                ...ball,
+                aiCommentary: payload.aiCommentary,
+                aiCommentaryStatus: payload.aiCommentaryStatus ?? 'generated',
+              }
+            : ball
+        )
+      );
+    });
+
     socket.on('error:match', (payload) => {
       setError(payload?.message || 'Match stream error');
     });

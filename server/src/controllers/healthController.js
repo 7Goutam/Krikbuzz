@@ -1,5 +1,6 @@
 import { getDbStatus } from '../config/db.js';
 import { env } from '../config/env.js';
+import { getAiStatus } from '../services/aiService.js';
 import { getSocketStats } from '../sockets/socketServer.js';
 
 export const getHealth = (_req, res) => {
@@ -14,5 +15,6 @@ export const getHealth = (_req, res) => {
     uptimeSeconds: Math.floor(process.uptime()),
     database,
     realtime: getSocketStats(),
+    ai: getAiStatus(),
   });
 };
