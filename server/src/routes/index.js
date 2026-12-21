@@ -1,12 +1,12 @@
 import { Router } from 'express';
 import authRoutes from './authRoutes.js';
 import healthRoutes from './healthRoutes.js';
+import matchRoutes from './matchRoutes.js';
 
 const router = Router();
 
 router.use('/health', healthRoutes);
 router.use('/auth', authRoutes);
-
-// Phase 4+: mount /matches router here
+router.use('/matches', matchRoutes);
 
 export default router;
