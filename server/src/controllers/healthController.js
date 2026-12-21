@@ -1,5 +1,6 @@
 import { getDbStatus } from '../config/db.js';
 import { env } from '../config/env.js';
+import { getSocketStats } from '../sockets/socketServer.js';
 
 export const getHealth = (_req, res) => {
   const database = getDbStatus();
@@ -12,5 +13,6 @@ export const getHealth = (_req, res) => {
     timestamp: new Date().toISOString(),
     uptimeSeconds: Math.floor(process.uptime()),
     database,
+    realtime: getSocketStats(),
   });
 };

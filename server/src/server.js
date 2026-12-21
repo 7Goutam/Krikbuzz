@@ -6,6 +6,7 @@ import {
   startDemoSimulator,
   stopDemoSimulator,
 } from './services/simulationService.js';
+import { closeSocketServer, initSocketServer } from './sockets/socketServer.js';
 
 const server = http.createServer(app);
 
@@ -25,6 +26,7 @@ const shutdown = async (signal, exitCode = 0) => {
     }
 
     try {
+      await closeSocketServer();
       await disconnectDB();
       console.log('👋 Graceful shutdown complete.');
       process.exit(exitCode);
@@ -44,6 +46,8 @@ const shutdown = async (signal, exitCode = 0) => {
 const startServer = async () => {
   try {
     const dbConnected = await connectDB();
+
+    initSocketServer(server);
 
     if (dbConnected && env.enableSimulator) {
       await startDemoSimulator();
