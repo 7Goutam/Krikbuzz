@@ -10,6 +10,8 @@ const envSchema = z.object({
     .default('development'),
   CLIENT_URL: z.string().default('http://localhost:5173'),
   MONGO_URI: z.string().default(''),
+  JWT_SECRET: z.string().default(''),
+  JWT_EXPIRES_IN: z.string().default('7d'),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -23,6 +25,21 @@ if (!parsed.success) {
 }
 
 const raw = parsed.data;
+const jwtSecret = raw.JWT_SECRET.trim();
+const isPlaceholderJwtSecret =
+  !jwtSecret ||
+  jwtSecret.startsWith('replace_with_') ||
+  jwtSecret.length < 32;
+
+if (isPlaceholderJwtSecret) {
+  const message =
+    'JWT_SECRET is missing, uses a placeholder, or is shorter than 32 characters. Generate a strong secret in server/.env.';
+  if (raw.NODE_ENV === 'production') {
+    console.error(`❌ ${message}`);
+    process.exit(1);
+  }
+  console.warn(`⚠️  ${message}`);
+}
 
 export const env = {
   port: raw.PORT,
@@ -34,4 +51,7 @@ export const env = {
     .map((origin) => origin.trim())
     .filter(Boolean),
   mongoUri: raw.MONGO_URI.trim(),
+  jwtSecret,
+  jwtExpiresIn: raw.JWT_EXPIRES_IN.trim() || '7d',
+  isPlaceholderJwtSecret,
 };

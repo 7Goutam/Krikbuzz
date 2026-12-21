@@ -41,6 +41,14 @@ const normalizeError = (err) => {
     return ApiError.conflict(`Duplicate value for ${duplicateField}`);
   }
 
+  // JWT errors that bubble past auth middleware
+  if (err.name === 'TokenExpiredError') {
+    return ApiError.unauthorized('Authentication token has expired');
+  }
+  if (err.name === 'JsonWebTokenError') {
+    return ApiError.unauthorized('Invalid authentication token');
+  }
+
   // CORS origin rejection
   if (err.message === 'CORS_NOT_ALLOWED') {
     return ApiError.forbidden('Origin is not allowed by CORS policy');
