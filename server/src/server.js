@@ -2,6 +2,10 @@ import http from 'http';
 import app from './app.js';
 import { connectDB, disconnectDB } from './config/db.js';
 import { env } from './config/env.js';
+import {
+  startDemoSimulator,
+  stopDemoSimulator,
+} from './services/simulationService.js';
 
 const server = http.createServer(app);
 
@@ -12,6 +16,7 @@ const shutdown = async (signal, exitCode = 0) => {
   isShuttingDown = true;
 
   console.log(`\n${signal} received. Shutting down gracefully...`);
+  stopDemoSimulator();
 
   server.close(async (closeErr) => {
     if (closeErr) {
@@ -38,7 +43,13 @@ const shutdown = async (signal, exitCode = 0) => {
 
 const startServer = async () => {
   try {
-    await connectDB();
+    const dbConnected = await connectDB();
+
+    if (dbConnected && env.enableSimulator) {
+      await startDemoSimulator();
+    } else if (!dbConnected) {
+      console.warn('⚠️  Demo simulator skipped because MongoDB is not connected.');
+    }
 
     server.listen(env.port, () => {
       console.log(

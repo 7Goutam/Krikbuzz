@@ -12,6 +12,12 @@ const envSchema = z.object({
   MONGO_URI: z.string().default(''),
   JWT_SECRET: z.string().default(''),
   JWT_EXPIRES_IN: z.string().default('7d'),
+  DEMO_MATCH_ID: z.string().trim().toLowerCase().default('demo'),
+  SIMULATOR_INTERVAL_MS: z.coerce.number().int().min(500).max(60000).default(3000),
+  ENABLE_SIMULATOR: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((v) => v === 'true'),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -54,4 +60,7 @@ export const env = {
   jwtSecret,
   jwtExpiresIn: raw.JWT_EXPIRES_IN.trim() || '7d',
   isPlaceholderJwtSecret,
+  demoMatchId: raw.DEMO_MATCH_ID || 'demo',
+  simulatorIntervalMs: raw.SIMULATOR_INTERVAL_MS,
+  enableSimulator: raw.ENABLE_SIMULATOR && raw.NODE_ENV !== 'test',
 };

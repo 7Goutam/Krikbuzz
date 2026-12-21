@@ -3,6 +3,7 @@ import {
   getMatchOrThrow,
   listMatches,
 } from '../services/matchService.js';
+import { simulateNextBall } from '../services/simulationService.js';
 
 export const getMatches = async (_req, res) => {
   const matches = await listMatches();
@@ -29,6 +30,17 @@ export const getMatchById = async (req, res) => {
 export const getMatchBalls = async (req, res) => {
   const { since, limit } = req.validated.query;
   const result = await getMatchBallsSince(req.params.id, since, limit);
+
+  res.status(200).json({
+    success: true,
+    ...result,
+  });
+};
+
+export const simulateMatch = async (req, res) => {
+  const result = await simulateNextBall(req.params.id, req.body ?? {}, {
+    autoLoop: true,
+  });
 
   res.status(200).json({
     success: true,
