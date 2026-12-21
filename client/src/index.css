@@ -33,3 +33,37 @@ body {
 .animate-live-pulse {
   animation: live-pulse 1.5s ease-in-out infinite;
 }
+
+@keyframes ball-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ball-pop {
+  animation: ball-pop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Subtle dark scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #23324d;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #33486e;
+}

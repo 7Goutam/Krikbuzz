@@ -570,8 +570,8 @@ export const applyDeliveryToMatch = (matchState, deliveryInput = {}) => {
     nextMatchState: workingState,
     events: {
       overCompleted,
-      completedOverNumber: overCompleted ? overNumber : null,
-      completedOverRuns: overCompleted ? overSummary.runs : null,
+      completedOverNumber: overCompleted || inningsCompleted ? overNumber : null,
+      completedOverRuns: overCompleted || inningsCompleted ? overSummary.runs : null,
       completedOverInnings: workingState.innings,
       inningsCompleted,
       matchCompleted,

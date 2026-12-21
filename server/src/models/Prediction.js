@@ -9,6 +9,11 @@ const predictionSchema = new mongoose.Schema(
       lowercase: true,
       index: true,
     },
+    cycleCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
     userId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
@@ -58,9 +63,9 @@ const predictionSchema = new mongoose.Schema(
   }
 );
 
-// Prevents duplicate predictions by the same user for the same match, innings & over
+// Prevents duplicate predictions by the same user for the same match cycle, innings & over
 predictionSchema.index(
-  { matchId: 1, userId: 1, innings: 1, targetOver: 1 },
+  { matchId: 1, cycleCount: 1, userId: 1, innings: 1, targetOver: 1 },
   { unique: true }
 );
 
