@@ -18,4 +18,28 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: (id) => {
+          if (id.includes('node_modules')) {
+            if (id.includes('socket.io-client') || id.includes('engine.io-client')) {
+              return 'socket';
+            }
+            if (id.includes('lucide-react')) {
+              return 'icons';
+            }
+            if (
+              id.includes('react-router') ||
+              id.includes('/react/') ||
+              id.includes('/react-dom/')
+            ) {
+              return 'react-vendor';
+            }
+          }
+          return undefined;
+        },
+      },
+    },
+  },
 });
