@@ -2,19 +2,27 @@
 
 A full-stack, real-time cricket match centre featuring live ball-by-ball streaming over Socket.IO, gap-free reconnect replay using monotonic sequence numbers, realistic cricket scoring rules, over-by-over fan predictions with live leaderboards, rate-limited AI-moderated fan chat, non-blocking AI commentary, and grounded **Ask the Match** Q&A.
 
+- **Live Frontend (Vercel):** https://krikbuzz-mt6y.vercel.app/
+- **Live Backend (Render):** https://krikbuzz-71kw.onrender.com/api/health
+- **Repository:** https://github.com/7Goutam/Krikbuzz
+- **Architecture Deep-Dive:** [ARCHITECTURE.md](./ARCHITECTURE.md)
+- **Viva / Evaluation Prep:** [EVALUATION_GUIDE.md](./EVALUATION_GUIDE.md)
+
+> *Note: Render's free tier spins down after ~15 minutes of inactivity, so the first visit after idling may take 30–50 seconds to wake up.*
+
 ---
 
 ## Architecture Overview
 
 ```mermaid
 flowchart LR
-  Client["React + Vite Client\n(Tailwind CSS, Socket.IO Client)"]
-  API["Express 5 REST API\n(JWT, Zod, Rate Limit)"]
-  WS["Socket.IO Server (/ws)\nRoom Fan-out + Replay Buffer"]
-  Sim["Demo Match Simulator\n(3s Loop + Mutex Lock)"]
-  Bus["In-Process Event Bus\n(matchEvents)"]
+  Client["React + Vite Client\n(Vercel)"]
+  API["Express 5 REST API\n(Render)"]
+  WS["Socket.IO Server (/ws)\nRoom Fan-out + Replay"]
+  Sim["Demo Match Simulator\n(3s Loop + Mutex)"]
+  Bus["Event Bus\n(matchEvents)"]
   DB["MongoDB Atlas\n(Mongoose 9)"]
-  AI["Gemini / Groq LLM\n(+ Safe Local Fallback)"]
+  AI["Gemini / Groq LLM\n(+ Safe Fallback)"]
 
   Client <-->|"HTTP /api/*"| API
   Client <-->|"WS /ws?matchId=demo&since=seq"| WS
@@ -28,6 +36,30 @@ flowchart LR
   API <-->|"Moderation & Grounded Q&A"| AI
 ```
 
+Full data model, sequence diagrams, and trade-offs are documented in [ARCHITECTURE.md](./ARCHITECTURE.md).
+
+---
+
+## Feature Status
+
+| Feature | Status | Notes |
+|---|---|---|
+| Auth (`signup`, `login`, `JWT`, `fan`/`admin` RBAC) | Complete | Public signup always enforces `role: "fan"`; admin promoted via CLI |
+| Live scoreboard (`runs`, `wickets`, `overs`, `runRate`, `target`, `RRR`) | Complete | Realistic wides, no-balls, byes, leg-byes, wickets, strike rotation |
+| Auto `demo` simulator (1 ball / 3s, continuous loop) | Complete | Non-overlapping `setTimeout` + mutex lock; `lastSeq` never resets |
+| Admin simulation endpoint (`POST /api/matches/:id/simulate`) | Complete | Supports random, deterministic delivery, or `{ "action": "reset" }` |
+| Real-time `/ws?matchId=demo&since=<seq>` streaming | Complete | Verified **60/60 clients at 35ms fan-out** |
+| Gap-free & duplicate-free reconnect replay | Complete | Room-first join + `pendingLive` buffer + `highestSentSeq` watermark |
+| Fan predictions, server locking & auto-scoring | Complete | Cycle-aware unique index; `10 / 6 / 4 / 2 / 0` pts rubric |
+| Live prediction leaderboard | Complete | MongoDB aggregation + real-time `predictions:updated` broadcast |
+| Fan chat (max 5 msgs / 10s per user) | Complete | Sliding-window limiter returning `429` + `Retry-After` |
+| Two-stage AI chat moderation | Complete (Fallback Active) | Rule-based stage active in prod; auto-upgrades to Gemini/Groq when API key is set |
+| Non-blocking AI ball commentary | Complete (Fallback Active) | Runs via `setImmediate()`; honestly marks `skipped` when no LLM key is set |
+| Grounded Ask the Match (`POST /api/matches/:id/ask`) | Complete (Fallback Active) | Uses MongoDB fact sheet + explicit refusal for out-of-scope questions |
+| Responsive mobile-first dark UI | Complete | Navy/emerald broadcast theme, `4`/`6`/`W` flashes, scorecards, over bars |
+| Automated unit tests (`node:test`) | Complete | `7/7` passing (`server/tests/`) |
+| Production deployment (Vercel + Render + Atlas) | Complete | Live and CORS-verified |
+
 ---
 
 ## Tech Stack
@@ -35,22 +67,8 @@ flowchart LR
 - **Frontend:** React 19, Vite 8, Tailwind CSS v4, React Router DOM v7, Axios, Socket.IO Client, Lucide React
 - **Backend:** Node.js (`>=20`), Express 5, Socket.IO v4, JWT (`HS256`), `bcryptjs`, Zod v4, Helmet, CORS, Morgan, `express-rate-limit`
 - **Database:** MongoDB Atlas & Mongoose 9
-- **AI Providers:** Gemini (`gemini-2.0-flash`) or Groq (`llama-3.1-8b-instant`) with strict timeouts and safe deterministic fallbacks
+- **AI Providers:** Gemini (`gemini-2.0-flash`) or Groq (`llama-3.1-8b-instant`) with timeouts and safe deterministic fallbacks
 - **Deployment:** Vercel (frontend), Render (backend via `render.yaml`), MongoDB Atlas (database)
-
----
-
-## Core Features
-
-1. **Authentication & RBAC:** Signup, login, `HS256` JWT verification, `bcryptjs` hashing, `select: false` password hashes, and server-enforced `fan`/`admin` roles (public signup always assigns `fan`).
-2. **Realistic Cricket Scoring Engine:** Accurate overs formatting (`2.4`), CRR/RRR, wides, no-balls (with free-hit bat runs), byes, leg-byes, bowled vs. run-out wicket credit, strike rotation (including ball `.6` cancellation), innings transitions, ties, and chase wins.
-3. **Continuous Demo Simulator:** Loops match `demo` every 3 seconds using non-overlapping `setTimeout` chaining and a per-match concurrency lock (`withMatchLock`). Sequence numbers (`seq`) keep increasing continuously across match cycles.
-4. **Gap-Free Real-Time Streaming:** Socket.IO mounted at `/ws?matchId=demo&since=<seq>` with room-join-first + per-socket `pendingLive` buffering + `highestSentSeq` deduplication.
-5. **Fan Predictions & Live Leaderboard:** Server-side over locking (`409` once started), cycle-aware unique index preventing duplicate picks, automatic scoring (`10 / 6 / 4 / 2 / 0` pts), and real-time `predictions:updated` broadcasts.
-6. **Moderated Fan Chat:** Strict sliding-window limit of **5 messages per 10 seconds per user** (`429` + `Retry-After`) and two-stage moderation (rule-based + Gemini/Groq). Blocked messages (`422`) are never broadcast.
-7. **Non-Blocking AI Commentary:** Generated asynchronously via `setImmediate()` after delivery broadcast, updating `Ball.aiCommentary` and pushing `ball:aiCommentary` in place.
-8. **Grounded Ask the Match:** Answers strictly from a live MongoDB fact sheet (`temperature: 0.1`) with explicit out-of-scope refusals to prevent hallucinations.
-9. **Responsive Dark Broadcast UI:** Mobile-first navy/emerald dashboard with live pulse indicator, `4`/`6`/`W` flashes, filterable commentary timeline, live scorecards, over bar charts, and admin simulation controls.
 
 ---
 
@@ -66,6 +84,7 @@ krikbuzz-live/
 │   │   ├── hooks/              # useMatchSocket (/ws auto-reconnect & replay)
 │   │   ├── pages/              # MatchCentre, MatchesList, Login, Signup
 │   │   └── utils/              # Cricket formatting helpers
+│   ├── .env.example            # Frontend environment template
 │   ├── vercel.json             # SPA rewrite rules
 │   └── vite.config.js          # Dev proxy + vendor chunk splitting
 ├── server/                     # Express + Socket.IO backend
@@ -78,8 +97,10 @@ krikbuzz-live/
 │   │   ├── services/           # scoringEngine, simulation, prediction, chat, moderation, ai, ask
 │   │   ├── sockets/            # socketServer.js (/ws)
 │   │   └── utils/              # ApiError, jwt, eventBus, schemas, demoMatchData, promoteAdmin
+│   ├── .env.example            # Backend environment template
 │   └── tests/                  # Built-in node:test unit tests
 ├── render.yaml                 # Render backend deployment blueprint
+├── ARCHITECTURE.md             # System diagram, data model & trade-offs
 ├── EVALUATION_GUIDE.md         # Viva & technical walkthrough answers
 └── README.md
 ```
@@ -88,24 +109,29 @@ krikbuzz-live/
 
 ## API Contract
 
-### REST Endpoints
+### Required REST Endpoints
 
 | Method | Endpoint | Auth | Description |
 |---|---|---|---|
 | `GET` | `/api/health` | Public | Server uptime, MongoDB state, connected Socket.IO count, AI status |
 | `POST` | `/api/auth/signup` | Public | Create a `fan` account and return JWT |
 | `POST` | `/api/auth/login` | Public | Authenticate user and return JWT |
-| `GET` | `/api/auth/me` | Bearer | Restore logged-in user profile |
 | `GET` | `/api/matches` | Public | List matches with live scoreboard summaries |
-| `GET` | `/api/matches/:id` | Public | Match details with batting, bowling & over cards |
 | `GET` | `/api/matches/:id/balls?since=<seq>` | Public | Replay persisted deliveries with `seq > since` |
 | `POST` | `/api/matches/:id/predictions` | Bearer | Submit next-over run prediction (server-locked) |
-| `GET` | `/api/matches/:id/predictions/me` | Bearer | View logged-in user's prediction history |
 | `GET` | `/api/matches/:id/leaderboard` | Public | Ranked prediction leaderboard |
-| `GET` | `/api/matches/:id/chat?limit=50` | Public | Approved/flagged fan chat history |
 | `POST` | `/api/matches/:id/chat` | Bearer | Send moderated fan chat (max 5 msgs / 10s) |
 | `POST` | `/api/matches/:id/ask` | Optional | Grounded Q&A over stored match records |
 | `POST` | `/api/matches/:id/simulate` | Admin | Trigger random delivery, explicit ball, or `{ "action": "reset" }` |
+
+### Additional Helper Endpoints
+
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| `GET` | `/api/auth/me` | Bearer | Restore logged-in user profile on refresh |
+| `GET` | `/api/matches/:id` | Public | Full match summary with batting, bowling & over cards |
+| `GET` | `/api/matches/:id/predictions/me` | Bearer | Logged-in user's prediction history & open window |
+| `GET` | `/api/matches/:id/chat?limit=50` | Public | Approved/flagged fan chat history (blocked excluded) |
 
 ### WebSocket Endpoint
 
@@ -126,11 +152,27 @@ krikbuzz-live/
 
 ---
 
+## Test Logins & Role Testing
+
+No hardcoded credentials or backdoors exist in the repository for security. To test both roles in under 1 minute:
+
+- **Fan account:** Sign up directly in the app (`/signup`) or via `POST /api/auth/signup`. Public signup **always** assigns `role: "fan"`.
+- **Admin account:** Sign up normally, then promote that user from the `server/` directory (pointing `MONGO_URI` at the target database):
+  ```powershell
+  cd server
+  node src/utils/promoteAdmin.js your-email@example.com
+  ```
+  Refresh the browser — the **Admin Match Controls** panel appears automatically.
+
+*(For private evaluator submissions, share any temporary seeded demo account credentials separately outside Git.)*
+
+---
+
 ## Local Setup
 
-### 1. Environment Configuration
+### 1. Environment Templates
 
-Copy the templates and fill in real values:
+Templates are included at [`server/.env.example`](./server/.env.example) and [`client/.env.example`](./client/.env.example).
 
 ```powershell
 Copy-Item server\.env.example server\.env
@@ -143,7 +185,7 @@ Generate a strong `JWT_SECRET`:
 node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 ```
 
-Configure `MONGO_URI` in `server/.env`. Optionally add `GEMINI_API_KEY` or `GROQ_API_KEY` (with matching `AI_PROVIDER`) to enable live LLM commentary, moderation, and Ask the Match.
+Fill in `MONGO_URI` and `JWT_SECRET` in `server/.env`. Optionally add `GEMINI_API_KEY` or `GROQ_API_KEY` (with matching `AI_PROVIDER`) to enable live LLM commentary, moderation, and Ask the Match.
 
 ### 2. Install & Run
 
@@ -161,14 +203,7 @@ npm install
 npm run dev
 ```
 
-### 3. Promote an Admin User (Optional)
-
-```powershell
-cd server
-node src/utils/promoteAdmin.js your-email@example.com
-```
-
-### 4. Tests & Production Build
+### 3. Tests & Production Build
 
 ```powershell
 cd server
@@ -182,17 +217,29 @@ npm run build
 
 ## Verified Metrics
 
-- **Unit Tests:** `7/7` passing (`node:test` — scoring rules, prediction locking/scoring, chat rate limiter)
-- **Live Fan-Out Benchmark:** **60/60** simultaneous Socket.IO clients received live `{ type: "ball", seq: 7 }` in **35ms** (well under the 1s target)
+- **Unit Tests:** `7/7` passing (`node:test` — scoring engine, prediction locking/scoring, chat rate limiter)
+- **Live Fan-Out Benchmark:** **60/60** simultaneous Socket.IO clients received live `{ type: "ball", seq: 7 }` in **35ms** (target: `< 1000ms`)
 - **Reconnect Replay:** Verified zero missed and zero duplicate deliveries across disconnects and concurrent writes
 - **Frontend Bundle:** Main app chunk `123.44 kB` (`35.88 kB` gzip) with split `react-vendor`, `socket`, and `icons` chunks
 
 ---
 
-## Deployment
+## AI Usage Log
 
-- **Database:** MongoDB Atlas (allow Render outbound traffic `0.0.0.0/0` in Network Access; include `/krikbuzz_live` DB name in URI)
-- **Backend:** Render Blueprint (`render.yaml`) pointing to `server/` with `/api/health` health check
-- **Frontend:** Vercel with Root Directory `client`, `client/vercel.json` SPA rewrites, `VITE_API_URL`, and `VITE_WS_URL`
+### Development Assistance
+AI coding assistance (Antigravity / Gemini) was used interactively across Phases 1–12 to:
+- Design the phased architecture, folder structure, and REST/Socket.IO contracts.
+- Scaffold Express 5 routes, Mongoose 9 schemas, pure cricket scoring logic, Socket.IO reconnect replay handling, and React + Tailwind UI components.
+- Write and run automated verification scripts (unit tests, concurrency mutex check, 60-client broadcast benchmark, hallucination refusal test, and live CORS/WebSocket checks).
+- Diagnose real issues caught during verification:
+  - Express 5 read-only `req.query` handling and wildcard 404 middleware compatibility.
+  - Mongoose 9 deprecation update (`new: true` → `returnDocument: 'after'`).
+  - Reconnect replay duplicate race (`[1, 1, 2]`) solved via room-first join + `pendingLive` buffer + `highestSentSeq` watermark.
+  - Out-of-scope keyword collision in Ask the Match fallback (fixed so `"Who won the 2011 Cricket World Cup?"` refuses cleanly).
+  - Production MongoDB Atlas `SSL alert number 80` (IP whitelist) and Render/Vercel CORS configuration.
+- Draft `README.md`, `ARCHITECTURE.md`, and `EVALUATION_GUIDE.md`.
 
-See [EVALUATION_GUIDE.md](./EVALUATION_GUIDE.md) for architecture deep-dives and demo walkthrough prep.
+### Runtime AI Integration
+- Unified `server/src/services/aiService.js` supporting **Gemini (`gemini-2.0-flash`)** and **Groq (`llama-3.1-8b-instant`)** using native `fetch` with strict timeouts.
+- Applied strictly to: (1) two-stage fan chat moderation (`moderationService.js`), (2) non-blocking `setImmediate()` ball commentary (`aiCommentaryService.js`), and (3) DB-grounded Ask the Match Q&A (`askMatchService.js`).
+- Currently deployed with safe deterministic fallbacks active (`ai.configured: false` on `/api/health`) so the app operates reliably without exposing or requiring paid API keys; adding `GEMINI_API_KEY` or `GROQ_API_KEY` on Render enables live LLM output immediately.
